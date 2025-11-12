@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PyGMT 教學｜漂亮、好讀、可複製</title>
+  <meta name="description" content="一頁式的 PyGMT 快速上手教學：安裝、基本地圖、色階、子圖、輸出與除錯。含可複製程式碼、目錄、與小技巧。">
+
+  <!-- Typography & Layout (no build needed) -->
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #12172a;
+      --muted: #8aa0c4;
+      --text: #e6ebff;
+      --accent: #6aa6ff;
+      --accent-2: #8ef0ff;
+      --code-bg: #0e1326;
+      --green: #78e08f;
+      --red: #ff6b6b;
+      --yellow: #ffd86b;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f7f9fd;
+        --panel: #ffffff;
+        --muted: #4a5b7d;
+        --text: #222a3f;
+        --accent: #2b6ef3;
+        --accent-2: #00a6b6;
+        --code-bg: #0e1326; /* 保持暗色，提升對比 */
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans TC, "PingFang TC", "Microsoft JhengHei", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% -10%, #17203f, var(--bg)) fixed;
+      color: var(--text);
+      line-height: 1.7;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Layout */
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    header {
+      display: grid; grid-template-columns: 1fr; gap: 20px; align-items: center;
+      padding: 28px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.08);
+      backdrop-filter: blur(4px);
+    }
+    .hero-title { font-size: clamp(28px, 4vw, 44px); font-weight: 800; letter-spacing: 0.3px; }
+    .hero-sub { color: var(--muted); max-width: 70ch; }
+    .cta-row { display:flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+    .btn {
+      display:inline-flex; align-items:center; gap:8px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);
+      background: var(--panel); color: var(--text); font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+    }
+    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #061224; border: none; }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(0,0,0,0.25); }
+
+    main { display:grid; grid-template-columns: 280px 1fr; gap: 24px; margin-top: 28px; }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+    /* Sidebar */
+    .side {
+      position: sticky; top: 16px; align-self: start; border-radius: 16px; padding: 16px; background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .side h3 { margin: 6px 0 10px; font-size: 14px; color: var(--muted); font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+    .toc a { display:block; padding: 8px 10px; margin: 2px 0; border-radius: 10px; color: var(--text); border: 1px solid transparent; }
+    .toc a:hover { background: rgba(255,255,255,0.04); }
+    .toc a.active { background: linear-gradient(90deg, rgba(106,166,255,.18), rgba(0,0,0,0)); border-color: rgba(106,166,255,.4); }
+
+    /* Content cards */
+    section.card {
+      background: var(--panel); padding: 22px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.18);
+    }
+    section.card + section.card { margin-top: 18px; }
+    h2 { margin: 0 0 10px; font-size: clamp(22px, 2.6vw, 30px); }
+    h3 { margin: 16px 0 8px; font-size: 18px; }
+    p { margin: 8px 0; }
+    .tag { font-size: 12px; color: var(--muted); border: 1px solid rgba(255,255,255,0.12); padding: 2px 8px; border-radius: 999px; }
+
+    /* Code blocks */
+    pre { position: relative; margin: 14px 0; background: var(--code-bg); color: #e8edff; border-radius: 12px; padding: 12px 12px; overflow:auto; border: 1px solid rgba(255,255,255,0.08); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+    .copy {
+      position: absolute; top: 8px; right: 8px; border: 1px solid rgba(255,255,255,0.15); background: #0b1020; color: #dbe4ff;
+      padding: 6px 9px; border-radius: 10px; font-size: 12px; cursor: pointer; opacity: .85;
+    }
+    .copy:hover { opacity: 1; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+    /* Grid tips */
+    .kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 700px){ .kpis { grid-template-columns: 1fr; } }
+    .kpi { background: rgba(255,255,255,0.04); padding: 10px 12px; border-radius: 12px; }
+    .kpi .n { font-weight: 800; font-size: 18px; }
+
+    footer { color: var(--muted); text-align:center; padding: 40px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="tag">PyGMT · 快速上手</div>
+        <h1 class="hero-title">用 <span style="color:var(--accent)">PyGMT</span> 畫出高質感地圖：<br>從零開始到專題級輸出</h1>
+        <p class="hero-sub">這是一個注重 <strong>可讀性</strong>、<strong>美觀</strong> 與 <strong>多功能</strong> 的教學頁。包含安裝、基本地圖、色階、散點/形狀、子圖、輸出與除錯，並提供一鍵複製程式碼。你可以直接把本頁存成 <code>index.html</code> 放上 GitHub Pages。</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#install">開始安裝</a>
+          <a class="btn" href="#basic-map">第一張地圖</a>
+          <a class="btn" href="#export">高解析輸出</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Sidebar TOC -->
+      <aside class="side">
+        <h3>目錄</h3>
+        <nav class="toc" id="toc">
+          <a href="#install">1. 安裝與環境</a>
+          <a href="#basic-map">2. 基本地圖</a>
+          <a href="#taiwan">3. 區域地圖（台灣示範）</a>
+          <a href="#cpt">4. 色階與地形</a>
+          <a href="#points">5. 標註點/線/面</a>
+          <a href="#subplot">6. 子圖版面</a>
+          <a href="#export">7. 儲存與輸出</a>
+          <a href="#troubleshoot">8. 常見錯誤排除</a>
+          <a href="#resources">9. 資源與延伸</a>
+        </nav>
+      </aside>
+
+      <!-- Main content -->
+      <div>
+        <section id="install" class="card">
+          <h2>1. 安裝與環境</h2>
+          <p>建議使用 <strong>conda/mamba</strong> 管理環境，能自動安裝 GMT 依賴。也提供 pip 方案（需先安裝 GMT）。</p>
+
+<pre><button class="copy" aria-label="copy">複製</button><code class="language-bash"># 建議：新建一個乾淨環境
+mamba create -n pygmt-env python=3.12 -y
+mamba activate pygmt-env
+mamba install pygmt -c conda-forge -y
+
+# 或使用 pip（請先安裝 GMT，可參考官方文件）
+pip install pygmt</code></pre>
+          <div class="hint">💡 <strong>為何 conda-forge？</strong> PyGMT 與 GMT 的相依較多，conda-forge 能確保套件彼此相容。</div>
+        </section>
+
+        <section id="basic-map" class="card">
+          <h2>2. 第一張地圖（全球）</h2>
+          <p>以下產生一張簡潔的全球地圖，採用 Robinson 投影與海陸邊界。</p>
+<pre><button class="copy">複製</button><code class="language-python">import pygmt
+
+fig = pygmt.Figure()
+fig.basemap(
+    region="g",              # 全球 (global)
+    projection="R12c",       # Robinson, 寬 12 公分
+    frame=["afg", "+tPyGMT Quickstart"],
+)
+fig.coast(shorelines="1p,black", land="lightgray", water="aliceblue")
+fig.show()
+</code></pre>
+          <div class="kpis">
+            <div class="kpi"><div class="n">region="g"</div><div class="t">全球預設範圍</div></div>
+            <div class="kpi"><div class="n">projection="R12c"</div><div class="t">Robinson 投影，寬 12 cm</div></div>
+            <div class="kpi"><div class="n">fig.coast</div><div class="t">快速畫出海岸線與海陸填色</div></div>
+          </div>
+        </section>
+
+        <section id="taiwan" class="card">
+          <h2>3. 區域地圖：以台灣為例</h2>
+          <p>載入地形網格（<code>load_earth_relief</code>），並以 <strong>米勒投影</strong> 畫出台灣區域。</p>
+<pre><button class="copy">複製</button><code class="language-python">import pygmt
+from pygmt.datasets import load_earth_relief
+
+# 設定台灣與鄰近海域的範圍
+region = [119.5, 122.5, 21.5, 25.5]  # lon_min, lon_max, lat_min, lat_max
+
+# 直接以區域載入 15 弧分解析度的地形（較快）
+grid = load_earth_relief(resolution="15m", region=region, registration="pixel")
+
+fig = pygmt.Figure()
+fig.basemap(region=region, projection="M12c", frame=["WSen", "xa1f0.5", "ya1f0.5"])
+fig.grdimage(grid=grid, cmap="geo", shading=True)
+fig.coast(shorelines="1p,black", borders="1/0.5p,gray30")
+fig.colorbar(frame=["x+lElevation (m)"])
+fig.show()</code></pre>
+          <p class="hint">🗺️ <strong>小技巧：</strong>先用較粗解析度（如 15m 或 30m）快速預覽；定稿再換更細（如 03m 或 01m）。</p>
+        </section>
+
+        <section id="cpt" class="card">
+          <h2>4. 色階（CPT）與地形表現</h2>
+          <p>PyGMT 內建眾多色階（如 <code>geo</code>、<code>relief</code>、<code>turbo</code>）。你也可以用 <code>makecpt</code> 自訂色帶範圍與反轉。</p>
+<pre><button class="copy">複製</button><code class="language-python">import pygmt
+from pygmt.datasets import load_earth_relief
+
+region = [-75, -70, -53, -50]  # 南美洲一角做示範（火地群島附近）
+
+grid = load_earth_relief("10m", region=region, registration="pixel")
+
+fig = pygmt.Figure()
+fig.basemap(region=region, projection="M12c", frame=True)
+
+# 自訂色階：-2000~3000 m，步長 500，並反轉色階（i=True）
+pygmt.makecpt(cmap="geo", series=[-2000, 3000, 500], reverse=True)
+fig.grdimage(grid, shading=True)
+fig.coast(shorelines="0.5p,black")
+fig.colorbar(position="JBC+w8c/0.4c+o0/0.5c", frame=["x+lElevation (m)"])
+fig.show()</code></pre>
+          <p class="hint">🎨 <strong>配色心得：</strong>地形常用 <code>geo/relief</code>；海洋可額外指定 <code>water</code> 顏色或以地形網格直接呈現。</p>
+        </section>
+
+        <section id="points" class="card">
+          <h2>5. 標註點、線、面（地震、火山、軌跡）</h2>
+          <p>以簡單座標示範標點與路徑。實務上你可以讀取 CSV，再餵給 <code>fig.plot</code>。</p>
+<pre><button class="copy">複製</button><code class="language-python">import pygmt
+from pygmt.datasets import load_earth_relief
+
+region = [120, 122.2, 21.7, 25.5]
+
+# 假資料：地震（紅色圓點）與路徑（白色折線）
+quakes_lon = [121.5, 121.1, 121.8]
+quakes_lat = [24.0, 23.2, 24.6]
+path_lon = [120.1, 121.0, 121.7, 122.1]
+path_lat = [22.0, 22.8, 23.4, 24.2]
+
+# 地形
+from pygmt.datasets import load_earth_relief
+grid = load_earth_relief("10m", region=region, registration="pixel")
+
+fig = pygmt.Figure()
+fig.basemap(region=region, projection="M12c", frame=["WSne", "xa1f0.5", "ya1f0.5"])
+fig.grdimage(grid, cmap="relief", shading=True)
+fig.coast(shorelines="0.75p,black")
+
+# 路徑（線）
+fig.plot(x=path_lon, y=path_lat, pen="1.5p,white,-")
+
+# 地震（點）
+fig.plot(x=quakes_lon, y=quakes_lat, style="c0.32c", color="#ff5f5f", pen="0.4p,black")
+
+# 地點標籤
+fig.text(x=121.5, y=24.0, text="M6.2?", font="10p,Helvetica-Bold,white", offset="0/0.25c", no_clip=True)
+
+fig.show()</code></pre>
+          <p class="hint">📍 <strong>符號表：</strong><code>style</code> 參數如 <code>c</code> 圓形、<code>s</code> 正方、<code>t</code> 三角、<code>a</code> 星型；後面尺寸如 <code>0.3c</code>。</p>
+        </section>
+
+        <section id="subplot" class="card">
+          <h2>6. 子圖（Subplots）與版面</h2>
+          <p>使用 <code>fig.subplot</code> 可以在同一張圖中排版多個地圖或圖表，適合報告與論文。</p>
+<pre><button class="copy">複製</button><code class="language-python">import pygmt
+from pygmt.datasets import load_earth_relief
+
+region = [119.5, 122.5, 21.5, 25.5]
+
+fig = pygmt.Figure()
+with fig.subplot(nrows=1, ncols=2, figsize=(22, 8), autolabel=True, frame=["WSne"]):
+    # 左：地形 + 陰影
+    with fig.set_panel(panel=0):
+        grid = load_earth_relief("10m", region=region, registration="pixel")
+        pygmt.makecpt(cmap="relief")
+        fig.grdimage(grid, projection="M10c", shading=True)
+        fig.coast(shorelines="0.6p,black")
+        fig.colorbar(frame="x+lElevation (m)")
+
+    # 右：單色海陸 + 城市標點
+    with fig.set_panel(panel=1):
+        fig.basemap(region=region, projection="M10c", frame=True)
+        fig.coast(land="lightgray", water="aliceblue", shorelines="0.6p,black")
+        
+        cities = {
+            "Taipei": (121.5654, 25.0330),
+            "Hualien": (121.606, 23.983),
+            "Kaohsiung": (120.301, 22.627),
+        }
+        fig.plot(x=[v[0] for v in cities.values()], y=[v[1] for v in cities.values()],
+                 style="c0.25c", color="#1dd1a1", pen="0.4p,black")
+        for name, (x, y) in cities.items():
+            fig.text(x=x, y=y, text=name, font="9p,Helvetica-Bold,black", offset="0/0.25c")
+
+fig.show()</code></pre>
+          <p class="hint">🧩 <strong>排版建議：</strong>報告圖片以 <code>figsize</code> 控制整體比例；子圖內再各自設定 <code>projection</code> 尺寸。</p>
+        </section>
+
+        <section id="export" class="card">
+          <h2>7. 儲存與高解析輸出</h2>
+          <p>輸出檔案支援 <strong>PNG</strong>、<strong>PDF</strong>、<strong>SVG</strong>。論文建議 PDF/SVG；簡報與海報可用高 DPI PNG。</p>
+<pre><button class="copy">複製</button><code class="language-python">fig.savefig("map_tw.png", dpi=300)   # 高解析 PNG
+fig.savefig("map_tw.pdf")             # 向量 PDF（適合論文與列印）
+fig.savefig("map_tw.svg")             # 向量 SVG（後製方便）</code></pre>
+          <p class="hint">🖨️ <strong>小提醒：</strong>列印前先在螢幕等比例檢視；色階標示（<code>colorbar</code>）與座標刻度務必清楚。</p>
+        </section>
+
+        <section id="troubleshoot" class="card">
+          <h2>8. 常見錯誤排除</h2>
+          <h3>❌ <code>GMTCLibError</code> or <code>Module 'xyz' failed</code></h3>
+          <p>多半是 GMT/套件版本衝突。建議：用 <strong>conda-forge</strong> 全部從頭裝一次。</p>
+<pre><button class="copy">複製</button><code class="language-bash">mamba create -n pygmt-env python=3.12 -y
+mamba activate pygmt-env
+mamba install pygmt -c conda-forge -y</code></pre>
+          <h3>📦 讀取遠端檔案失敗（如 <code>@volcanoes.txt</code>）</h3>
+          <p>代表該示例檔未在伺服器上或網路阻擋；請改用本地 CSV，或以 <code>pandas</code> 讀取自製資料。</p>
+<pre><button class="copy">複製</button><code class="language-python">import pandas as pd
+import pygmt
+
+# 自己的資料（lon,lat,magnitude）
+df = pd.DataFrame({
+    "lon": [121.5, 121.1, 121.8],
+    "lat": [24.0, 23.2, 24.6],
+    "mag": [6.2, 5.8, 6.0],
+})
+
+fig = pygmt.Figure()
+fig.basemap(region=[120,122.2,21.7,25.5], projection="M12c", frame=True)
+fig.plot(data=df, style="c0.3c", color="red", pen="0.3p,black", x="lon", y="lat")
+fig.show()</code></pre>
+          <h3>🖼️ 顏色看起來「髒」或陰影過強</h3>
+          <p>降低 <code>shading</code> 或改用較柔和色階；注意你使用的顯示器色域與投影設備。</p>
+        </section>
+
+        <section id="resources" class="card">
+          <h2>9. 資源與延伸</h2>
+          <ul>
+            <li>PyGMT 官方文件（API、Gallery）</li>
+            <li>GMT 現代模式概念與投影法選擇</li>
+            <li>Cartographic Guidelines：色階、註記、比例尺與圖例設計</li>
+          </ul>
+          <p class="hint">📚 將本頁加入你的 GitHub Pages 專案根目錄，即可成為一個乾淨的 PyGMT 教學站點。</p>
+        </section>
+
+        <footer>
+          <p>Made with ❤️ for PyGMT learners · 本頁可自由修改與散佈（請保留出處）</p>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Prism.js for code syntax highlight -->
+  <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" data-autoloader-path="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/"></script>
+
+  <!-- TOC highlight & Copy buttons -->
+  <script>
+    // Add "Copy" buttons for each code block
+    document.querySelectorAll('pre').forEach(function(pre){
+      const btn = pre.querySelector('.copy');
+      const code = pre.querySelector('code');
+      if(!btn || !code) return;
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          const old = btn.textContent;
+          btn.textContent = '已複製!';
+          btn.style.background = 'linear-gradient(135deg, var(--green), #b8f7c7)';
+          btn.style.color = '#07120a';
+          setTimeout(()=>{ btn.textContent = old; btn.style = ''; btn.className='copy'; }, 1200);
+        } catch(e) {
+          btn.textContent = '無法複製';
+          btn.style.background = 'linear-gradient(135deg, var(--red), #ffb3b3)';
+        }
+      });
+    });
+
+    // TOC active link by scroll position
+    const sections = Array.from(document.querySelectorAll('section.card'));
+    const tocLinks = Array.from(document.querySelectorAll('.toc a'));
+
+    const map = new Map();
+    sections.forEach(sec => map.set(sec.id, tocLinks.find(a => a.getAttribute('href') === '#' + sec.id)));
+
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(entry => {
+        const id = entry.target.id;
+        const link = map.get(id);
+        if(!link) return;
+        if(entry.isIntersecting) {
+          tocLinks.forEach(a => a.classList.remove('active'));
+          link.classList.add('active');
+        }
+      })
+    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0.15 });
+
+    sections.forEach(s => io.observe(s));
+  </script>
+</body>
+</html>
